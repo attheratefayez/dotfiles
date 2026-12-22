@@ -530,6 +530,44 @@ opts()
     tmux attach-session -t "$session"
 }
 
+check_git_changes() {
+    local dir repo found=0
+
+    for dir in "$@"; do
+        [[ -d "$dir" ]] || continue
+
+        # If parent itself is a Git repo, check only that
+        if git -C "$dir" rev-parse --is-inside-work-tree &>/dev/null; then
+            repo="$dir"
+
+            if ! git -C "$repo" diff --quiet ||
+               ! git -C "$repo" diff --cached --quiet ||
+               [[ -n "$(git -C "$repo" ls-files --others --exclude-standard)" ]]; then
+
+                printf '\033[1;33m[CHANGED]\033[0m %s\n' "$repo"
+                found=1
+            fi
+
+            continue
+        fi
+
+        # Otherwise, check immediate subdirectories
+        for repo in "$dir"/*/; do
+            [[ -d "$repo" ]] || continue
+            git -C "$repo" rev-parse --is-inside-work-tree &>/dev/null || continue
+
+            if ! git -C "$repo" diff --quiet ||
+               ! git -C "$repo" diff --cached --quiet ||
+               [[ -n "$(git -C "$repo" ls-files --others --exclude-standard)" ]]; then
+
+                printf '\033[1;33m[CHANGED]\033[0m %s\n' "$repo"
+                found=1
+            fi
+        done
+    done
+
+    (( found )) || echo "All repositories are clean."
+}
 
 # keyboard shortcut for yazi in ghostty
 # ghostty --title=Yazi --window-height=40 --window-width=160 --background-opacity=0.95 -e yazi
