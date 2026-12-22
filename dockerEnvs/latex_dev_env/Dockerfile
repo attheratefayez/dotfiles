@@ -91,3 +91,9 @@ RUN mkdir -p ~/.local/share/fonts && \
     wget -q https://github.com/ryanoasis/nerd-fonts/releases/download/v3.4.0/FiraCode.zip && \
     unzip -j FiraCode.zip "*Regular.ttf" && \
     rm -f FiraCode.zip
+
+# Journal/conference classes (IEEEtran, acmart, ...). Separate layer so the rest stays cached.
+USER root
+RUN apt-get update && apt-get install -y --no-install-recommends texlive-publishers \
+    && rm -rf /var/lib/apt/lists/*
+USER ${USER}
