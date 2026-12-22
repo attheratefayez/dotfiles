@@ -5,7 +5,7 @@
 # If not running interactively, don't do anything
 case $- in
     *i*) ;;
-      *) return;;
+    *) return;;
 esac
 
 # don't put duplicate lines or lines starting with space in the history.
@@ -47,12 +47,12 @@ force_color_prompt=yes
 
 if [ -n "$force_color_prompt" ]; then
     if [ -x /usr/bin/tput ] && tput setaf 1 >&/dev/null; then
-	# We have color support; assume it's compliant with Ecma-48
-	# (ISO/IEC-6429). (Lack of such support is extremely rare, and such
-	# a case would tend to support setf rather than setaf.)
-	color_prompt=yes
+        # We have color support; assume it's compliant with Ecma-48
+        # (ISO/IEC-6429). (Lack of such support is extremely rare, and such
+        # a case would tend to support setf rather than setaf.)
+        color_prompt=yes
     else
-	color_prompt=
+        color_prompt=
     fi
 fi
 
@@ -89,11 +89,11 @@ fi
 
 # If this is an xterm set the title to user@host:dir
 case "$TERM" in
-xterm*|rxvt*)
-    PS1="\[\e]0;${debian_chroot:+($debian_chroot)}\u@\h: \w\a\]$PS1"
-    ;;
-*)
-    ;;
+    xterm*|rxvt*)
+        PS1="\[\e]0;${debian_chroot:+($debian_chroot)}\u@\h: \w\a\]$PS1"
+        ;;
+    *)
+        ;;
 esac
 
 # enable color support of ls and also add handy aliases
@@ -132,11 +132,11 @@ fi
 # this, if it's already enabled in /etc/bash.bashrc and /etc/profile
 # sources /etc/bash.bashrc).
 if ! shopt -oq posix; then
-  if [ -f /usr/share/bash-completion/bash_completion ]; then
-    . /usr/share/bash-completion/bash_completion
-  elif [ -f /etc/bash_completion ]; then
-    . /etc/bash_completion
-  fi
+    if [ -f /usr/share/bash-completion/bash_completion ]; then
+        . /usr/share/bash-completion/bash_completion
+    elif [ -f /etc/bash_completion ]; then
+        . /etc/bash_completion
+    fi
 fi
 
 #======================   Fayez-Defined Commands   ========================
@@ -164,40 +164,14 @@ alias lsdir='tree -d -L 2' # list directories upto 2 depth
 
 vimn()
 {
-   alacritty -qq --config-file ~/.config/alacritty/vim_config.toml -T "nvim - $@" -e nvim "$@" & 
-   # ghostty -e nvim "#@" &
+    alacritty -qq --config-file ~/.config/alacritty/vim_config.toml -T "nvim - $@" -e nvim "$@" & 
+    # ghostty -e nvim "#@" &
 }
-
-createFiles()
-{
-# $@ selects all the arguments
-# $# says the total number of arguments passed
-# ${@:start_pos:end_pos} used in this format for slicing
-
-    touch "${@:1:$#-1}";
-
-    if [[ "${@:$#}" == 'c' ]]
-    then
-        code "${@:1:$#-1}";
-        
-    elif [[ "${@:$#}" == 'v' ]]
-    then
-        vimn -p "${@:1:$#-1}";
-
-    fi
-}
-
 
 mkdirc()
 {
     mkdir -p  "$@";
     cd $_;
-}
-
-
-syncpac()
-{
-    sudo apt-get update && sudo apt-get -y upgrade;
 }
 
 activateenv()
@@ -208,7 +182,7 @@ activateenv()
     if [ -f ./.venv/bin/activate ]; then
         venvs+=("./.venv/bin/activate")
     fi
-    
+
     # check if there is multiple venv exists
     while IFS= read -r f; do
         [ "$f" = "./.venv/bin/activate" ] && continue
@@ -261,43 +235,78 @@ createEnv()
 
 }
 
-buildrun()
+
+
+bldx() 
 {
-    # check if we are in build folder
-    current_folder=${PWD##*/} 
-    if [ "$current_folder" != "build" ]; then 
-        echo -e "${Yellow}[WARN] Not in build dir. Aborting...${Color_Reset}"
-        return
+    # Description:
+    #   Configure and build a CMake project from its root directory.
+    #   Optionally perform a fresh build or run the generated executable.
+
+    # Usage:
+    #   bldx             Build the project
+    #   bldx run         Build and run
+    #   bldx clean       Fresh configure and build
+    #   bldx clean run   Fresh configure, build, and run
+    #
+    # Arguments:
+    #   clean   Remove existing CMake configuration and regenerate it
+    #   run     Execute the generated program after a successful build
+    #
+    # Returns:
+    #   0       Success
+    #   Nonzero  Failure
+
+    local clean=false
+    local run=false
+
+    for arg in "$@"; do
+        case "$arg" in
+            clean) clean=true ;;
+            run)   run=true ;;
+            *)
+                echo "[Error] Unknown argument: $arg" >&2
+                return 1
+                ;;
+        esac
+    done
+
+    if [[ ! -f CMakeLists.txt ]]; then
+        echo "[Error] CMakeLists.txt not found in current directory." >&2
+        return 1
     fi
 
-    # check if clean is passed as argument
-    if [ "$1" == "clean" ]; then 
-        echo "Cleaning Build."
-        rm -rf CMakeFiles
-        rm *
-
-        # checking if cmake is available
-        if ! command -v cmake 2>&1 >/dev/null; then
-            echo -e "${Red}[Error] cmake is not available. Aborting build.${Color_Reset}"
-            return
-        else
-            cmake ..
-        fi
+    if ! command -v cmake >/dev/null 2>&1; then
+        echo "[Error] cmake is not available." >&2
+        return 1
     fi
 
-    # checking if make is available
-    if ! command -v make 2>&1 >/dev/null; then
-        echo -e "${Red}[Error] make is not available. Aborting build.${Color_Reset}"
-        return
+    if $clean; then
+        echo "Cleaning build..."
+        cmake --fresh -S . -B build || return 1
     else
-        make
+        cmake -S . -B build || return 1
     fi
+
+    cmake --build build --parallel || return 1
 
     echo -e "${Green}<----- Build Finished ----->${Color_Reset}"
-    echo ""
 
-    executable_filename="$( find . -maxdepth 1 -executable -type f )"
-    $executable_filename
+    if $run; then
+        local -a executables=()
+
+        while IFS= read -r -d '' file; do
+            executables+=("$file")
+        done < <(find build -maxdepth 1 -type f -executable -print0)
+
+        if ((${#executables[@]} != 1)); then
+            echo "[Error] Expected exactly one executable in build/." >&2
+            return 1
+        fi
+
+        echo -e "${Green}<----- Running ${executables[0]} ----->${Color_Reset}"
+        "${executables[0]}"
+    fi
 }
 
 
@@ -307,117 +316,149 @@ cpclip()
     more "${1}" | xclip -selection clipboard
 }
 
-fzo()
+
+
+fzo() 
 {
-    # find a file from home using fzf and open it in neovim in read-only mode
+
+    # Description:
+    #   Fuzzy-find a file under the home directory using fzf
+    #   and open the selected file in Neovim in read-only mode.
     #
-    result="$(cd ${HOME} && fzf)"
-    if [[ -n ${result} ]]
-    then 
-        result="$HOME/${result}"
-        nvim -R ${result}
-    else
-        echo "No files selected"
-    fi
+    # Usage:
+    #   fzo
+    #
+    # Behavior:
+    #   - Searches from $HOME.
+    #   - Opens the selected file using nvim -R.
+    #   - Does not modify the current working directory.
+    #   - Exits gracefully if no file is selected.
+    #
+    # Requirements:
+    #   - fzf
+    #   - Neovim
+    local result
+
+    result="$(cd -- "$HOME" && fzf)" || {
+        echo "No file selected."
+        return 0
+    }
+
+    [[ -n "$result" ]] || {
+        echo "No file selected."
+        return 0
+    }
+
+    nvim -R -- "$HOME/$result"
 }
 
-runlab()
-{
-    gnome-terminal -- jupyter lab --browser=firefox &
-}
 
-createProject()
-{
-    # creates a cpp project 
-    if [ -z $1 ]
-    then
-        echo -e "${Red}PROJECT NOT CREATED.${Color_Reset}"
-        echo "[REQUIRED]: Project Name."
-        return
+
+createProject() {
+    # Description:
+    #   Creates a new C++ project with a CMake build system.
+    #   Generates the standard project directory structure,
+    #   a CMakeLists.txt, and a main.cpp source file.
+    #
+    # Structure:
+    #   project/
+    #   ├── build/
+    #   ├── src/
+    #   ├── include/
+    #   │   └── project/
+    #   ├── main.cpp
+    #   ├── CMakeLists.txt
+    #   └── .clang-format
+    #
+    # Usage:
+    #   createProject project_name
+    #
+    # Behavior:
+    #   - Creates the project directory and its files.
+    #   - Uses ~/Templates/mainfile.temp if available.
+    #   - Generates .clang-format if clang-format is installed.
+    #   - Changes the current directory to the new project.
+    #
+    # Returns:
+    #   0       Success
+    #   Nonzero  Failure
+
+    local project_name="${1:-}"
+
+    # Validate arguments
+    if [[ -z "$project_name" ]]; then
+        echo -e "${Red}[ERROR] Project name is required.${Color_Reset}" >&2
+        return 1
     fi
 
-    mkdir -p "$1"/{build,src,include/"$1"}
-    cd "$1"
-    touch main.cpp CMakeLists.txt
+    # Validate project name for CMake
+    if [[ ! "$project_name" =~ ^[a-zA-Z_][a-zA-Z0-9_]*$ ]]; then
+        echo -e "${Red}[ERROR] Invalid project name: $project_name${Color_Reset}" >&2
+        echo "Use letters, digits, and underscores. Must not start with a digit." >&2
+        return 1
+    fi
 
-#     echo -e \
-# """
-# #!/bin/bash
-# CXX=g++
-# CPPFLAGS=-I\$(include_dir)
-# build_dir = ./build
-# src_dir = ./src
-# include_dir = ./include
-# srcs = \$(shell find ./ -type f -name '*.cpp' )
-# objs = \$(srcs:.cpp=.o)
-#
-# all: \$(build_dir) \$(build_dir)/${1}
-#
-# debug: CXX += -g 
-# debug: clean \$(build_dir) \$(build_dir)/${1}
-#
-# \$(build_dir)/${1}: \$(build_dir) \$(objs)
-# \t\$(CXX) \$(CPPFLAGS) \\
-# \t        \$(objs) \\
-# \t        -o \$(build_dir)/${1}
-#
-# \$(build_dir):
-# \tmkdir ./build
-#
-# clean: 
-# \t-rm ./*.o
-# \t-rm \$(src_dir)/*.o
-# \t-rm \$(build_dir)/*
-# """ >> Makefile
-#
-    echo -e \
-"""
-# Generated by createProject command
-# change as required
+    # Avoid overwriting an existing project
+    if [[ -e "$project_name/CMakeLists.txt" || -e "$project_name/main.cpp" ]]; then
+        echo -e "${Yellow}[WARN] Project already exists. Aborting...${Color_Reset}" >&2
+        return 1
+    fi
+
+    # Create directory structure
+    mkdir -p "$project_name"/{build,src,include/"$project_name"} || return 1
+
+    # Generate CMakeLists.txt
+    cat > "$project_name/CMakeLists.txt" <<EOF
+# Generated by createProject
+# Modify as required.
 
 cmake_minimum_required(VERSION 3.20)
+
+project(${project_name}
+    DESCRIPTION "C++ project"
+    VERSION 0.0.1
+    LANGUAGES CXX
+)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
-project(${1}
-    DESCRIPTION \"TODO:description_will_be_changed_later\"
-    VERSION 0.0.1
-    LANGUAGES CXX
+file(GLOB PROJECT_SOURCES CONFIGURE_DEPENDS
+    "\${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp"
 )
-
-file(GLOB ${1}_SRC_FILES "./src/*.cpp")
 
 add_executable(\${PROJECT_NAME}
     main.cpp
-    \${${1}_SRC_FILES}
+    \${PROJECT_SOURCES}
 )
 
-""" >> ./CMakeLists.txt
-    
-    # check for the availability of template file mainfile.temp
-    if [ -f ~/Templates/mainfile.temp ]; then 
-        cp ~/Templates/mainfile.temp ./main.cpp
-    else
-        echo -e "${Yellow}[WARN] ${Color_Reset}Template file(mainfile.temp) not found."
-    fi
+target_include_directories(\${PROJECT_NAME} PRIVATE
+    "\${CMAKE_CURRENT_SOURCE_DIR}/include/\${PROJECT_NAME}"
+)
+EOF
 
-    # check for the availability of the command clang-format
-    if ! command -v clang-format 2>&1 >/dev/null; then
-        echo -e "${Yellow}[WARN] ${Color_Reset}clang-format is not installed."
-    else
-        clang-format --style WebKit --dump-config > .clang-format
-    fi
+# Generate main.cpp
+cat > "$project_name/main.cpp" <<'EOF'
+#include <iostream>
 
-    echo -e "${Green}[CREATED PROJECT] $1.${Color_Reset}"
+int main() {
+    std::cout << "Hello, World!\n";
+    return 0;
 }
+EOF
 
-source_ros()
-{
-    source /opt/ros/${ROS_DISTRO}/setup.bash
-    source /usr/share/colcon_argcomplete/hook/colcon-argcomplete.bash
-    export ROS_DOMAIN_ID=1
+# Generate clang-format configuration
+if command -v clang-format >/dev/null 2>&1; then
+    clang-format --style=WebKit --dump-config > "$project_name/.clang-format"
+else
+    echo -e "${Yellow}[WARN] clang-format is not installed.${Color_Reset}"
+fi
+
+# Enter project directory
+cd "$project_name" || return 1
+
+echo -e "${Green}[CREATED PROJECT] $project_name${Color_Reset}"
 }
 
 # Open Project in Tmux Session
