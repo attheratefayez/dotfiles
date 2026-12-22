@@ -142,7 +142,13 @@ output "HDMI-A-1" {
 layout {
     // Set gaps around windows in logical pixels.
     gaps 4
-
+    tab-indicator {
+        width 4
+        gap 4
+        length total-proportion=0.8
+        position "left"
+        place-within-column
+    }
     // When to center a column when changing focus, options are:
     // - "never", default behavior, focusing an off-screen column will keep at the left
     //   or right edge of the screen.
@@ -177,7 +183,7 @@ layout {
 
         // Fixed sets the width in logical pixels exactly.
         // fixed 1920
-}
+    }
 
     // You can change the default width of the new windows.
     default-column-width { proportion 0.5; }
