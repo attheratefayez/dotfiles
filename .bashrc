@@ -310,10 +310,44 @@ bldx()
 }
 
 
-cpclip()
-{
-    # takes the filename as input, and copy its content to clipboard
-    more "${1}" | xclip -selection clipboard
+
+
+cpclip() {
+
+    # Description:
+    #   Copies the contents of a file to the system clipboard.
+    #
+    # Usage:
+    #   cpclip <filename>
+    #
+    # Requirements:
+    #   - wl-copy (Wayland) or xclip (X11)
+    #
+    # Behavior:
+    #   - Prefers wl-copy when available.
+    #   - Falls back to xclip.
+    #   - Reports missing files or clipboard utilities.
+
+    if [[ $# -ne 1 ]]; then
+        echo "Usage: cpclip <filename>" >&2
+        return 1
+    fi
+
+    local file="$1"
+
+    if [[ ! -f "$file" || ! -r "$file" ]]; then
+        echo "[Error] File not found or unreadable: $file" >&2
+        return 1
+    fi
+
+    if command -v wl-copy >/dev/null 2>&1; then
+        wl-copy < "$file"
+    elif command -v xclip >/dev/null 2>&1; then
+        xclip -selection clipboard < "$file"
+    else
+        echo "[Error] Neither wl-copy nor xclip is installed." >&2
+        return 1
+    fi
 }
 
 
