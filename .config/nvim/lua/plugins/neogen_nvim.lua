@@ -7,7 +7,7 @@ vim.api.nvim_create_autocmd('BufEnter', {
   callback = function()
     vim.cmd.packadd 'neogen'
     require('neogen').setup {
-      snippet_engine = 'luasnip',
+      snippet_engine = 'mini',
       languages = {
         ['cpp.doxygen'] = require 'neogen.configurations.cpp',
         ['python.google_docstrings'] = require 'neogen.configurations.python',
