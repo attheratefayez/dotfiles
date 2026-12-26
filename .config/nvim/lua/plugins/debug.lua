@@ -43,6 +43,24 @@ local function load_debug()
     },
   } -- end of mason-nvim-dap setup
 
+  -- gdb first: codelldb 1.12.3 (LLDB 22) crashes on GCC-built programs using several unique_ptrs.
+  -- Fixed in LLDB 23, see https://github.com/vadimcn/codelldb/issues/1422
+  dap.adapters.gdb = { type = 'executable', command = 'gdb', args = { '--interpreter=dap' } }
+  local gdb_launch = {
+    name = 'GDB: Launch',
+    type = 'gdb',
+    request = 'launch',
+    program = function() return vim.fn.input('Path to executable: ', vim.fn.getcwd() .. '/', 'file') end,
+    cwd = '${workspaceFolder}',
+  }
+  local gdb_launch_args = vim.tbl_extend('force', gdb_launch, {
+    name = 'GDB: Launch (args)',
+    args = function() return vim.split(vim.fn.input 'Args: ', ' +', { trimempty = true }) end,
+  })
+  for _, ft in ipairs { 'c', 'cpp' } do
+    dap.configurations[ft] = vim.list_extend({ gdb_launch, gdb_launch_args }, dap.configurations[ft] or {})
+  end
+
   -- Dap UI setup
   -- For more information, see |:help nvim-dap-ui|
   ---@diagnostic disable-next-line: missing-fields
@@ -113,7 +131,8 @@ local function load_debug()
   }
 
   -- Arrow keys only debug while a session is running.
-  dap.listeners.on_session['session_config'] = function(old, new)
+  -- Scheduled: when the adapter crashes this runs in a fast event, where most of the API is forbidden.
+  dap.listeners.on_session['session_config'] = vim.schedule_wrap(function(old, new)
     sync_focus()
     for key, map in pairs(session_keys) do
       if new and not old then
@@ -122,7 +141,7 @@ local function load_debug()
         vim.keymap.del('n', key)
       end
     end
-  end
+  end)
 
   -- Panels stay open after the program exits; close them with <F7>.
   dap.listeners.after.event_initialized['dapui_config'] = function() dapui.open() end
@@ -133,29 +152,54 @@ local function load_debug()
     sync_focus()
   end, { desc = 'Debug: Toggle panels' })
 
-vim.api.nvim_create_user_command(
-  "DapFloat",
-  function(opts)
-    local element = opts.args ~= "" and opts.args or nil
+  local float_elements = { 'scopes', 'stacks', 'watches', 'breakpoints', 'repl', 'console' }
 
-    -- dapui only refocuses an already open float, even when another element is requested: close it first.
-    if vim.api.nvim_win_get_config(0).relative ~= "" and vim.bo.filetype:find "^dap" then
-      vim.api.nvim_win_close(0, true)
+  -- Program output stays readable after the session ends
+  dapui.elements.console.allow_without_session = true
+  dapui.elements.repl.allow_without_session = true
+
+  local function toggle_float(name)
+    if not vim.tbl_contains(float_elements, name) then
+      vim.notify('No such dapui element: ' .. name, vim.log.levels.ERROR)
+      return
+    end
+    local element = dapui.elements[name]
+    if not element.allow_without_session and not dap.session() then
+      vim.notify('No active debug session', vim.log.levels.WARN)
+      return
     end
 
-    require("dapui").float_element(element, {
-      width = 70,
-      height = 30,
+    -- dapui only refocuses an already open float, even when another element is requested: close it first.
+    if vim.api.nvim_win_get_config(0).relative ~= '' and vim.bo.filetype:find '^dap' then
+      local is_same = vim.api.nvim_get_current_buf() == element.buffer()
+      vim.api.nvim_win_close(0, true)
+      if is_same then return end
+    end
+
+    dapui.float_element(name, {
+      width = math.floor(vim.o.columns * 0.8),
+      height = math.floor(vim.o.lines * 0.7),
       enter = true,
-      title = "DapFloat",
-      position = "center",
+      title = ' ' .. name .. ' ',
+      position = 'center',
     })
-  end,
-  {
-    nargs = "?",
-    desc = "Open dapui floating element",
-  }
-)
+  end
+
+  vim.api.nvim_create_user_command('DapFloat', function(opts)
+    if opts.args ~= '' then
+      toggle_float(opts.args)
+    else
+      vim.ui.select(float_elements, { prompt = 'Select an element' }, function(name)
+        if name then toggle_float(name) end
+      end)
+    end
+  end, {
+    nargs = '?',
+    complete = function(lead)
+      return vim.tbl_filter(function(name) return vim.startswith(name, lead) end, float_elements)
+    end,
+    desc = 'Toggle floating dapui element',
+  })
 
   require('dap-python').setup 'uv'
 
