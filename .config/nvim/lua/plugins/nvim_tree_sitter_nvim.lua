@@ -30,7 +30,7 @@ vim.schedule(function()
     local has_indent_query = vim.treesitter.query.get(language, 'indents') ~= nil
 
     -- Enable treesitter based indentation
-    if has_indent_query then vim.bo.indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()" end
+    if has_indent_query then vim.bo[buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()" end
   end
 
   local available_parsers = require('nvim-treesitter').get_available()
@@ -54,4 +54,10 @@ vim.schedule(function()
       treesitter_try_attach(buf, language)
     end,
   })
+
+  -- Files given on the command line fired FileType before this scheduled code ran
+  for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+    local language = vim.api.nvim_buf_is_loaded(buf) and vim.treesitter.language.get_lang(vim.bo[buf].filetype)
+    if language then treesitter_try_attach(buf, language) end
+  end
 end)
