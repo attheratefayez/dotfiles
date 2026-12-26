@@ -17,13 +17,8 @@ local function load_debug()
 
   -- Basic debugging keymaps, feel free to change to your liking!
   vim.keymap.set('n', '<F5>', function() require('dap').continue() end, { desc = 'Debug: Start/Continue' })
-  vim.keymap.set('n', '<Right>', function() require('dap').step_into() end, { desc = 'Debug: Step Into' })
-  vim.keymap.set('n', '<Down>', function() require('dap').step_over() end, { desc = 'Debug: Step Over' })
-  vim.keymap.set('n', '<Left>', function() require('dap').step_out() end, { desc = 'Debug: Step Out' })
   vim.keymap.set('n', '<leader>b', function() require('dap').toggle_breakpoint() end, { desc = 'Debug: Toggle Breakpoint' })
   vim.keymap.set('n', '<leader>B', function() require('dap').set_breakpoint(vim.fn.input 'Breakpoint condition: ') end, { desc = 'Debug: Set Breakpoint' })
-  -- Toggle to see last session result. Without this, you can't see session output in case of unhandled exception.
-  vim.keymap.set('n', '<F7>', function() require('dapui').toggle() end, { desc = 'Debug: See last session result.' })
 
   local dap = require 'dap'
   local dapui = require 'dapui'
@@ -104,18 +99,49 @@ local function load_debug()
     },
   }
 
-  dap.listeners.after.event_initialized['dapui_config'] = dapui.open
-  dap.listeners.before.event_terminated['dapui_config'] = dapui.close
-  dap.listeners.before.event_exited['dapui_config'] = dapui.close
+  -- focus.nvim resizes windows on WinEnter, which breaks the dapui layout: keep it off during a session or while panels are open.
+  local function sync_focus()
+    local panels_open = vim.iter(vim.api.nvim_list_wins()):any(function(win) return vim.bo[vim.api.nvim_win_get_buf(win)].filetype:find '^dapui_' ~= nil end)
+    vim.g.focus_disable = dap.session() ~= nil or panels_open
+  end
 
-  dap.listeners.after.event_initialized['focus_disable'] = function() vim.g.focus_disable = true end
-  dap.listeners.before.event_terminated['focus_enable'] = function() vim.g.focus_disable = false end
-  dap.listeners.before.event_exited['focus_enable'] = function() vim.g.focus_disable = false end
+  local session_keys = {
+    ['<Up>'] = { dap.continue, 'Debug: Continue' },
+    ['<Right>'] = { dap.step_into, 'Debug: Step Into' },
+    ['<Down>'] = { dap.step_over, 'Debug: Step Over' },
+    ['<Left>'] = { dap.step_out, 'Debug: Step Out' },
+  }
+
+  -- Arrow keys only debug while a session is running.
+  dap.listeners.on_session['session_config'] = function(old, new)
+    sync_focus()
+    for key, map in pairs(session_keys) do
+      if new and not old then
+        vim.keymap.set('n', key, function() map[1]() end, { desc = map[2] })
+      elseif old and not new then
+        vim.keymap.del('n', key)
+      end
+    end
+  end
+
+  -- Panels stay open after the program exits; close them with <F7>.
+  dap.listeners.after.event_initialized['dapui_config'] = function() dapui.open() end
+
+  vim.keymap.set('n', '<F7>', function()
+    vim.g.focus_disable = true
+    dapui.toggle()
+    sync_focus()
+  end, { desc = 'Debug: Toggle panels' })
 
 vim.api.nvim_create_user_command(
   "DapFloat",
   function(opts)
     local element = opts.args ~= "" and opts.args or nil
+
+    -- dapui only refocuses an already open float, even when another element is requested: close it first.
+    if vim.api.nvim_win_get_config(0).relative ~= "" and vim.bo.filetype:find "^dap" then
+      vim.api.nvim_win_close(0, true)
+    end
 
     require("dapui").float_element(element, {
       width = 70,
@@ -130,8 +156,6 @@ vim.api.nvim_create_user_command(
     desc = "Open dapui floating element",
   }
 )
-
-  vim.keymap.set('n', '<Up>', dap.continue, { desc = 'DAP Continue.' })
 
   require('dap-python').setup 'uv'
 
