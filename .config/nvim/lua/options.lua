@@ -3,6 +3,7 @@
 vim.g.mapleader = ' '
 vim.g.maplocalleader = ' '
 vim.o.mouse = 'a' -- Enable mouse mode, can be useful for resizing splits for example!
+vim.g.loaded_python3_provider = 0 -- No plugin needs it, and probing for it slows down opening Python files
 vim.g.have_nerd_font = true -- Set to true if you have a Nerd Font installed and selected in the terminal
 vim.opt.guicursor = {
   'n-v-i-c:block', -- normal, visual, insert, command-line
