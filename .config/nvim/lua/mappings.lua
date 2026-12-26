@@ -7,12 +7,10 @@ vim.keymap.set('i', 'jk', '<ESC>', { noremap = true, silent = true })
 -- exit terminal mode
 vim.keymap.set('t', 'jk', '<C-\\><C-n>', { desc = 'Exit terminal mode' })
 
--- Clear highlights on search when pressing <Esc> in normal mode
-vim.keymap.set('n', '<CR>', '<cmd>nohlsearch<CR>', { noremap = true, silent = true })
+-- Toggle comments with the built-in gc operator
+vim.keymap.set('n', '<leader>/', 'gcc', { remap = true, desc = 'Toggle comment line' })
+vim.keymap.set('x', '<leader>/', 'gc', { remap = true, desc = 'Toggle comment selection' })
 
--- Navigate among tabs
-vim.keymap.set('n', 'gt', ':bnext<CR>', { noremap = true, silent = true, desc = 'Go to next buffer.' })
-vim.keymap.set('n', 'gT', ':bprevious<CR>', { noremap = true, silent = true, desc = 'Go to previous buffer.' })
 vim.keymap.set('n', '<leader>x', ':bd<CR>', { noremap = true, silent = true, desc = 'Close current buffer.' })
 
 -- Navigate among windows
@@ -66,7 +64,7 @@ vim.api.nvim_create_autocmd('FileType', {
 vim.keymap.set('n', '<leader>q', vim.diagnostic.setloclist, { desc = 'Open diagnostic [Q]uickfix list' })
 
 -- mini.files keybinds
-vim.keymap.set('n', '<C-n>', function()
+vim.keymap.set('n', '<leader>e', function()
   local mini_files = require 'mini.files'
   if not mini_files.close() then mini_files.open() end
 end, { desc = 'Toggle file explorer' })

@@ -3,7 +3,6 @@ local gh = require('vim_pack_nvim').gh
 vim.pack.add { gh 'nvim-mini/mini.nvim' }
 vim.pack.add { gh 'rafamadriz/friendly-snippets' }
 
-local MiniComment = require 'mini.comment'
 local MiniCompletion = require 'mini.completion'
 local MiniExtra = require 'mini.extra'
 local MiniFiles = require 'mini.files'
@@ -15,14 +14,6 @@ local MiniSnippets = require 'mini.snippets'
 local MiniStatusline = require 'mini.statusline'
 local MiniSurround = require 'mini.surround'
 local MiniTabline = require 'mini.tabline'
-
--- mini.comment config
-MiniComment.setup {
-  mappings = {
-    comment_line = '<leader>/',
-    comment_visual = '<leader>/',
-  },
-}
 
 -- mini.completion config
 MiniCompletion.setup {
