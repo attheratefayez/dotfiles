@@ -7,7 +7,12 @@ vim.pack.add({ { src = gh 'mason-org/mason.nvim' } }, { load = false })
 vim.pack.add({ { src = gh 'jay-babu/mason-nvim-dap.nvim' } }, { load = false })
 vim.pack.add({ { src = gh 'mfussenegger/nvim-dap-python' } }, { load = false })
 
+local loaded = false
 local function load_debug()
+  -- `once` applies per pattern, so the autocmd below can fire several times
+  if loaded then return end
+  loaded = true
+
   vim.cmd.packadd { 'mfussenegger/nvim-dap' }
   vim.cmd.packadd { 'rcarriga/nvim-dap-ui' }
   vim.cmd.packadd { 'nvim-neotest/nvim-nio' }
