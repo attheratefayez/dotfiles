@@ -248,10 +248,14 @@ bldx()
     #   bldx run         Build and run
     #   bldx clean       Fresh configure and build
     #   bldx clean run   Fresh configure, build, and run
+    #   bldx debug       Build with debug symbols
+    #   bldx -DVAR=VALUE Pass a cache option to cmake (repeatable)
     #
     # Arguments:
     #   clean   Remove existing CMake configuration and regenerate it
     #   run     Execute the generated program after a successful build
+    #   debug   Shorthand for -DCMAKE_BUILD_TYPE=Debug
+    #   -D...   Forwarded to cmake. Options persist until changed or 'clean'
     #
     # Returns:
     #   0       Success
@@ -259,11 +263,14 @@ bldx()
 
     local clean=false
     local run=false
+    local -a cmake_args=()
 
     for arg in "$@"; do
         case "$arg" in
             clean) clean=true ;;
             run)   run=true ;;
+            debug) cmake_args+=(-DCMAKE_BUILD_TYPE=Debug) ;;
+            -D?*)  cmake_args+=("$arg") ;;
             *)
                 echo "[Error] Unknown argument: $arg" >&2
                 return 1
@@ -283,9 +290,9 @@ bldx()
 
     if $clean; then
         echo "Cleaning build..."
-        cmake --fresh -S . -B build || return 1
+        cmake --fresh -S . -B build "${cmake_args[@]}" || return 1
     else
-        cmake -S . -B build || return 1
+        cmake -S . -B build "${cmake_args[@]}" || return 1
     fi
 
     cmake --build build --parallel || return 1
