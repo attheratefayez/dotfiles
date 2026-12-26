@@ -83,6 +83,7 @@ vim.keymap.set('n', '<leader>c', function()
   -- Cancel if empty
   if cmd == '' then return end
 
+  local focus_disable = vim.g.focus_disable
   vim.g.focus_disable = true
   -- Open terminal split at bottom
   vim.cmd 'botright 5split'
@@ -90,7 +91,7 @@ vim.keymap.set('n', '<leader>c', function()
   -- Start terminal with command
   vim.cmd('terminal ' .. cmd)
   vim.cmd 'startinsert'
-  vim.g.focus_disable = false
+  vim.g.focus_disable = focus_disable -- stays off during a debug session
 end,
 	{
 		desc = "Run Commands."
